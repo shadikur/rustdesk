@@ -84,6 +84,29 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      # flutter-action unpacks with `unzip`, which the Windows runner image no longer has in Git Bash.
+      # Windows' own tar.exe reads zip files; this stands in for `unzip -q -o <zip> -d <dir>`.
+      - name: Provide unzip
+        shell: bash
+        run: |
+          command -v unzip && exit 0
+          mkdir -p "$RUNNER_TEMP/unzip-shim"
+          cat > "$RUNNER_TEMP/unzip-shim/unzip" <<'SH'
+          #!/usr/bin/env bash
+          set -e
+          while [ $# -gt 0 ]; do
+            case "$1" in
+              -d) dir="$2"; shift 2 ;;
+              -*) shift ;;
+              *) zip="$1"; shift ;;
+            esac
+          done
+          mkdir -p "${dir:-.}"
+          /c/Windows/System32/tar.exe -xf "$zip" -C "${dir:-.}"
+          SH
+          chmod +x "$RUNNER_TEMP/unzip-shim/unzip"
+          echo "$RUNNER_TEMP/unzip-shim" >> "$GITHUB_PATH"
+
       - name: Install flutter
         uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
         with:
