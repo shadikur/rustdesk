@@ -14,7 +14,7 @@ ASSETS = Path(__file__).resolve().parent / "assets"
 APP_NAME = "Bravetel-Support"  # internal name: letters, digits and hyphens only (src/lang.rs)
 DISPLAY_NAME = "Bravetel Support"  # file metadata only
 EXE_NAME = "bravetel-support.exe"
-COMPANY = "Bravetel"
+COMPANY = "Bravetel LLC"  # registered company name
 WEBSITE = "https://bravetel.com"
 PRIVACY = "https://bravetel.com/legal/privacy"
 # macOS: permanent once shipped (privacy grants are tied to it); must not contain "rustdesk"
@@ -132,6 +132,13 @@ def main() -> int:
         "}\n\n#[allow(dead_code)]\nfn upstream_get_license_from_exe_name() -> ResultType<CustomServer> {\n",
     )
 
+    # Publisher in Windows' installed apps list (upstream writes the app name).
+    edit(
+        "src/platform/windows.rs",
+        'reg add {subkey} /f /v Publisher /t REG_SZ /d \\"{app_name}\\"',
+        f'reg add {{subkey}} /f /v Publisher /t REG_SZ /d \\"{COMPANY}\\"',
+    )
+
     # Exe version info (Flutter runner).
     rc = "flutter/windows/runner/Runner.rc"
     edit(rc, '"CompanyName", "Purslane Tech Pte. Ltd." "\\0"', f'"CompanyName", "{COMPANY}" "\\0"')
@@ -153,7 +160,12 @@ def main() -> int:
         "final showAutoUpdate = (isWindows && bind.mainIsInstalled() && !bind.isCustomClient()) ||",
     )
 
-    # About and install page links. The upstream copyright notice in About stays (AGPL).
+    # About and install page links. The upstream copyright notice in About stays (AGPL); our name goes above it.
+    edit(
+        "flutter/lib/desktop/pages/desktop_setting_page.dart",
+        "'Copyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.",
+        f"'{DISPLAY_NAME} by {COMPANY}, based on RustDesk\\nCopyright © ${{DateTime.now().toString().substring(0, 4)}} Purslane Tech Pte. Ltd.",
+    )
     edit("flutter/lib/desktop/pages/desktop_setting_page.dart", "'https://rustdesk.com/privacy.html'", f"'{PRIVACY}'")
     edit("flutter/lib/desktop/pages/desktop_setting_page.dart", "launchUrlString('https://rustdesk.com');", f"launchUrlString('{WEBSITE}');")
     edit("flutter/lib/desktop/pages/install_page.dart", "'https://rustdesk.com/privacy.html'", f"'{PRIVACY}'", count=2)
